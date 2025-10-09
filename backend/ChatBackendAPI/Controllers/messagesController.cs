@@ -54,7 +54,12 @@ namespace ChatBackendAPI.Controllers // Projenin namespace'i
 
             //AI servisine istek atmak için bir HttpClient oluştur
             var httpClient = _httpClientFactory.CreateClient();
-            var aiServiceUrl = "https://silacatak-emotion-analysis-api.hf.space/run/predict ";
+
+            // ----- GÜNCELLEME BAŞLANGICI -----
+            // FastAPI entegrasyonu sonrası doğru API adresi "/api/predict" oldu.
+            var aiServiceUrl = "https://silacatak-emotion-analysis-api.hf.space/api/predict";
+            // ----- GÜNCELLEME SONU -----
+
             //AI servisinin beklediği formatta isteği hazırla
             var requestData = new SentimentRequest
             {
@@ -69,57 +74,49 @@ namespace ChatBackendAPI.Controllers // Projenin namespace'i
             }
             catch (Exception) // Eğer AI servisine ulaşılamazsa...
             {
-                var basicResponse = new { User = newMessage.UserName, Text = newMessage.Content, Sentiment = "analiz servisine ulaşılamadı" };
+                var basicResponse = new { id = newMessage.Id, user = newMessage.UserName, text = newMessage.Content, sentiment = "Analiz servisine ulaşılamadı", timestamp = newMessage.Timestamp };
                 return Ok(basicResponse);
             }
             //Gelen cevabı işle
-            string sentiment = "analiz edilemedi";
+            string sentiment = "Analiz edilemedi";
             if (response.IsSuccessStatusCode)
             {
                 var responseBody = await response.Content.ReadAsStringAsync();
                 try
                 {
                     using var jsonDoc = JsonDocument.Parse(responseBody);
-
-                    // Önce 'data' dizisinin ilk elemanını alıyoruz (bu bir obje)
-                    var resultObject = jsonDoc.RootElement.GetProperty("data")[0];
-
-                    // Sonra bu objenin içindeki 'label' özelliğini string olarak alıyoruz
-                    sentiment = resultObject.GetProperty("label").GetString() ?? "bilinmiyor";
-                    // ----- GÜNCELLEME SONU -----
+                    var dataArray = jsonDoc.RootElement.GetProperty("data");
+                    var firstItem = dataArray[0];
+                    sentiment = firstItem.GetProperty("label").GetString() ?? "Bilinmiyor";
                 }
                 catch (Exception ex) // Hatanın ne olduğunu görmek için ex değişkenini ekleyelim
                 {
                     Console.WriteLine($"JSON PARSE HATASI: {ex.Message}");
-                    sentiment = "cevap formatı anlaşılamadı";
+                    sentiment = "Cevap formatı anlaşılamadı";
                 }
             }
             else // Eğer cevap başarılı DEĞİLSE (404, 500, 422 gibi bir hata varsa)
             {
-                // 1. AI servisinden gelen cevabın durum kodunu al (Örn: 404 Not Found)
                 var statusCode = response.StatusCode;
-
-                // 2. AI servisinden gelen hata mesajının içeriğini oku
                 var errorContent = await response.Content.ReadAsStringAsync();
-
-                // 3. Bu çok önemli bilgileri .NET API'nin çalıştığı terminale yazdır
                 Console.WriteLine("-----------------------------------------");
                 Console.WriteLine($"HUGGING FACE HATA KODU: {statusCode}");
                 Console.WriteLine($"HUGGING FACE HATA İÇERİĞİ: {errorContent}");
                 Console.WriteLine("-----------------------------------------");
-
-                // 4. Frontend'e de daha açıklayıcı bir hata mesajı gönderelim
                 sentiment = $"AI Servis Hatası: {statusCode}";
             }
             //frontend'e gönderilecek son yanıtı hazırla
             var finalResponse = new
             {
-                User = newMessage.UserName,
-                Text = newMessage.Content,
-                Sentiment = sentiment
+                id = newMessage.Id,
+                user = newMessage.UserName,
+                text = newMessage.Content,
+                sentiment = sentiment,
+                timestamp = newMessage.Timestamp
             };
             //Başarılı bir şekilde son yanıtı Frontend'e gönder
             return Ok(finalResponse);
         }
     }
 }
+
