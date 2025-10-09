@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ChatBackendAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5fe1e15bc544770aec8128bd237988d0b713b414")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+50b6dde11dd75fc35a13b84e760287e004a52358")]
 [assembly: System.Reflection.AssemblyProductAttribute("ChatBackendAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ChatBackendAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
