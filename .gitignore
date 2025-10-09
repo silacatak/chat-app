@@ -1,0 +1,54 @@
+Created by https://www.google.com/search?q=https://www.toptal.com/developers/gitignore/api/dotnetcore,visualstudio
+Edit at https://www.google.com/search?q=https://www.toptal.com/developers/gitignore%3Ftemplates%3Ddotnetcore,visualstudio
+CSharp
+[Bb]in/
+[Dd]ebug/
+[Oo]bj/
+*.db
+
+Visual Studio Code files
+.vscode/
+
+Rider files
+.idea/
+
+User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+build/
+bld/
+[Bb]in/
+[Oo]bj/
+Log/
+
+Visual Studio 2015 cache/options directory
+.vs/
+
+MSTest test Results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+
+NUnit
+*.VisualState.xml
+TestResult.xml
+
+Build Results of an ATL Project
+[Dd]ebugPS/
+[Rr]eleasePS/
+dlldata.c
+
+Benchmark Results
+BenchmarkDotNet.Artifacts/
+
+Dotnet coverage reports
+**/coverage.cobertura.xml

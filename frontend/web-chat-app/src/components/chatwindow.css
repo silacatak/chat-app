@@ -1,0 +1,109 @@
+.chat-window {
+  width: 100%;
+  max-width: 600px;
+  height: 70vh;
+  margin: 20px auto;
+  border: 1px solid #eca0a0;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  overflow: hidden; /* Köşelerin yuvarlaklığını korumak için */
+}
+
+/* Mesajların listelendiği alan */
+.message-list {
+  flex-grow: 1;
+  overflow-y: auto; /* Mesajlar sığmazsa scroll çıksın */
+  padding: 20px;
+  background-color: #f9f9f9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px; /* Mesajlar arası boşluk */
+}
+
+/* Tek bir mesaj balonu (genel stil) */
+.message {
+  padding: 10px 15px;
+  border-radius: 18px;
+  max-width: 75%;
+  word-wrap: break-word; /* Uzun kelimeler satırı taşırmasın */
+}
+
+.message .user {
+  font-weight: bold;
+  font-size: 0.9em;
+  margin-bottom: 5px;
+}
+
+.message .sentiment {
+  font-size: 0.8em;
+  opacity: 0.7;
+  font-style: italic;
+  margin-top: 5px;
+}
+
+/* Gönderilen mesaj (sağda, mavi) */
+.message.sent {
+  align-self: flex-end;
+  background-color: #007bff;
+  color: white;
+}
+
+/* Alınan mesaj (solda, gri) */
+.message.received {
+  align-self: flex-start;
+  background-color: #e5e5ea;
+  color: black;
+}
+
+/* Mesaj yazma alanı */
+.message-input {
+  display: flex;
+  padding: 15px;
+  border-top: 1px solid #ddd;
+  background-color: #fff;
+}
+
+.message-input input {
+  border: 1px solid #ccc;
+  padding: 10px;
+  border-radius: 20px;
+  font-size: 1em;
+  outline: none;
+}
+
+.message-input input:focus {
+  border-color: #007bff;
+}
+
+.nickname-input {
+  flex-basis: 120px; /* Rumuz alanı için sabit genişlik */
+  margin-right: 10px;
+}
+
+.text-input {
+  flex-grow: 1; /* Mesaj alanı kalan tüm boşluğu kaplasın */
+  margin-right: 10px;
+}
+
+.message-input button {
+  border: none;
+  background-color: #007bff;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.message-input button:hover {
+  background-color: #0056b3;
+}
+
+.message-input button:disabled {
+  background-color: #a0c3e6;
+  cursor: not-allowed;
+}

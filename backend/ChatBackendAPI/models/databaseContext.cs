@@ -1,3 +1,4 @@
+using ChatBackendAPI.Models;
 using Microsoft.EntityFrameworkCore;
 
 public class DatabaseContext : DbContext

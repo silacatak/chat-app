@@ -61,3 +61,4 @@ if __name__ == "__main__":
     # .queue() metodu: API istekleri için bir sıra oluşturarak uygulamayı daha stabil hale getirir ve API'yi aktif eder.
     # .launch() metodu: Uygulamayı başlatır. server_name="0.0.0.0" dış ağdan erişime izin verir.
     demo.queue().launch(server_name="0.0.0.0")
+    
