@@ -1,0 +1,19 @@
+## Build results
+bin/
+obj/
+
+## Database files
+*.db
+*.db-shm
+*.db-wal
+
+## User-specific files
+*.user
+*.userosscache
+*.suo
+
+## Visual Studio Code
+.vscode/
+
+## Environment files
+appsettings.Development.json

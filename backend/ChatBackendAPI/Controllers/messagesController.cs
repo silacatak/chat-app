@@ -1,122 +1,115 @@
-// 1. ADIM: using direktiflerinin tam olduğundan emin ol
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
-using ChatBackendAPI.Models; // Message modelinin bulunduğu namespace
+using Microsoft.EntityFrameworkCore;
+// Bu satırı SİL veya yorum yap:
+// using ChatBackendAPI.Models;
 
-namespace ChatBackendAPI.Controllers // Projenin namespace'i
+[ApiController]
+[Route("api/[controller]")]
+public class MessagesController : ControllerBase
 {
-    // Frontend'den gelen veriyi bu sınıfa map'leyeceğiz.
-    public class MessageInputDto
+    private readonly DatabaseContext _context;
+    private readonly IHttpClientFactory _httpClientFactory;
+
+    public MessagesController(DatabaseContext context, IHttpClientFactory httpClientFactory)
     {
-        public string UserName { get; set; } = string.Empty;
-        public string Content { get; set; } = string.Empty;
+        _context = context;
+        _httpClientFactory = httpClientFactory;
     }
 
-    // AI servisine göndereceğimiz verinin formatı.
-    public class SentimentRequest
+    // GET: api/messages
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<object>>> GetMessages()
     {
-        public string[] data { get; set; } = Array.Empty<string>();
+        var messages = await _context.Messages
+            .Include(m => m.User)
+            .OrderByDescending(m => m.CreatedAt)
+            .Select(m => new
+            {
+                id = m.Id,
+                userId = m.UserId,
+                nickname = m.User != null ? m.User.Nickname : "",
+                content = m.Content,
+                sentimentScore = m.SentimentScore,
+                sentimentValue = m.SentimentValue,
+                createdAt = m.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(messages);
     }
 
-    [Route("api/[controller]")]
-    [ApiController]
-    public class MessagesController : ControllerBase
+    // GET: api/messages/5
+    [HttpGet("{id}")]
+    public async Task<ActionResult<object>> GetMessage(int id)
     {
-        private readonly DatabaseContext _context;
-        private readonly IHttpClientFactory _httpClientFactory;
+        var message = await _context.Messages
+            .Include(m => m.User)
+            .Where(m => m.Id == id)
+            .Select(m => new
+            {
+                id = m.Id,
+                userId = m.UserId,
+                nickname = m.User != null ? m.User.Nickname : "",
+                content = m.Content,
+                sentimentScore = m.SentimentScore,
+                sentimentValue = m.SentimentValue,
+                createdAt = m.CreatedAt
+            })
+            .FirstOrDefaultAsync();
 
-        public MessagesController(DatabaseContext context, IHttpClientFactory httpClientFactory)
+        if (message == null)
         {
-            _context = context;
-            _httpClientFactory = httpClientFactory;
+            return NotFound();
         }
 
-        // POST isteği /api/messages adresine geldiğinde bu metot çalışacak
-        [HttpPost]
-        public async Task<ActionResult> PostMessage(MessageInputDto messageInput)
+        return Ok(message);
+    }
+
+    // POST: api/messages
+    [HttpPost]
+    public async Task<ActionResult<object>> CreateMessage([FromBody] CreateMessageRequest request)
+    {
+        // Kullanıcı kontrolü
+        var user = await _context.Users.FindAsync(request.UserId);
+        if (user == null)
         {
-            //Gelen veriyi doğrula ve veritabanı için hazırla
-            if (messageInput == null || string.IsNullOrWhiteSpace(messageInput.UserName) || string.IsNullOrWhiteSpace(messageInput.Content))
-            {
-                return BadRequest("Kullanıcı adı ve mesaj içeriği boş olamaz.");
-            }
-
-            var newMessage = new Message
-            {
-                UserName = messageInput.UserName,
-                Content = messageInput.Content,
-                Timestamp = DateTime.UtcNow
-            };
-
-            //Mesajı veritabanına kaydet
-            _context.Messages.Add(newMessage);
-            await _context.SaveChangesAsync();
-
-            //AI servisine istek atmak için bir HttpClient oluştur
-            var httpClient = _httpClientFactory.CreateClient();
-
-            // ----- GÜNCELLEME BAŞLANGICI -----
-            // FastAPI entegrasyonu sonrası doğru API adresi "/api/predict" oldu.
-            var aiServiceUrl = "https://silacatak-emotion-analysis-api.hf.space/api/predict";
-            // ----- GÜNCELLEME SONU -----
-
-            //AI servisinin beklediği formatta isteği hazırla
-            var requestData = new SentimentRequest
-            {
-                data = new string[] { newMessage.Content }
-            };
-
-            //AI servisine isteği gönder ve cevabı bekle
-            HttpResponseMessage response;
-            try
-            {
-                response = await httpClient.PostAsJsonAsync(aiServiceUrl, requestData);
-            }
-            catch (Exception) // Eğer AI servisine ulaşılamazsa...
-            {
-                var basicResponse = new { id = newMessage.Id, user = newMessage.UserName, text = newMessage.Content, sentiment = "Analiz servisine ulaşılamadı", timestamp = newMessage.Timestamp };
-                return Ok(basicResponse);
-            }
-            //Gelen cevabı işle
-            string sentiment = "Analiz edilemedi";
-            if (response.IsSuccessStatusCode)
-            {
-                var responseBody = await response.Content.ReadAsStringAsync();
-                try
-                {
-                    using var jsonDoc = JsonDocument.Parse(responseBody);
-                    var dataArray = jsonDoc.RootElement.GetProperty("data");
-                    var firstItem = dataArray[0];
-                    sentiment = firstItem.GetProperty("label").GetString() ?? "Bilinmiyor";
-                }
-                catch (Exception ex) // Hatanın ne olduğunu görmek için ex değişkenini ekleyelim
-                {
-                    Console.WriteLine($"JSON PARSE HATASI: {ex.Message}");
-                    sentiment = "Cevap formatı anlaşılamadı";
-                }
-            }
-            else // Eğer cevap başarılı DEĞİLSE (404, 500, 422 gibi bir hata varsa)
-            {
-                var statusCode = response.StatusCode;
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Console.WriteLine("-----------------------------------------");
-                Console.WriteLine($"HUGGING FACE HATA KODU: {statusCode}");
-                Console.WriteLine($"HUGGING FACE HATA İÇERİĞİ: {errorContent}");
-                Console.WriteLine("-----------------------------------------");
-                sentiment = $"AI Servis Hatası: {statusCode}";
-            }
-            //frontend'e gönderilecek son yanıtı hazırla
-            var finalResponse = new
-            {
-                id = newMessage.Id,
-                user = newMessage.UserName,
-                text = newMessage.Content,
-                sentiment = sentiment,
-                timestamp = newMessage.Timestamp
-            };
-            //Başarılı bir şekilde son yanıtı Frontend'e gönder
-            return Ok(finalResponse);
+            return NotFound("User not found");
         }
+
+        // Yeni mesaj oluştur
+        var message = new Message
+        {
+            UserId = request.UserId,
+            Content = request.Content,
+            SentimentScore = "neutral",
+            SentimentValue = 0.0f,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.Messages.Add(message);
+        await _context.SaveChangesAsync();
+
+        // AI servisi ile duygu analizi (opsiyonel - sonra ekleyeceğiz)
+        // await AnalyzeSentimentAsync(message);
+
+        var response = new
+        {
+            id = message.Id,
+            userId = message.UserId,
+            nickname = user.Nickname,
+            content = message.Content,
+            sentimentScore = message.SentimentScore,
+            sentimentValue = message.SentimentValue,
+            createdAt = message.CreatedAt
+        };
+
+        return CreatedAtAction(nameof(GetMessage), new { id = message.Id }, response);
     }
 }
 
+// Request DTO'ları
+public class CreateMessageRequest
+{
+    public int UserId { get; set; }
+    public string Content { get; set; } = string.Empty;
+}
