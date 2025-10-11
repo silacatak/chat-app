@@ -52,3 +52,4 @@ BenchmarkDotNet.Artifacts/
 
 Dotnet coverage reports
 **/coverage.cobertura.xml
+/mobil_uygulama
